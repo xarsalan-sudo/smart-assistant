@@ -3,7 +3,6 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 from google import genai
-from paths import DATA_DIR
 
 import database
 from paths import DATA_DIR
@@ -31,6 +30,7 @@ Now: {datetime.now():%Y-%m-%d %H:%M, %A}
 Tasks: {json.dumps(tasks, ensure_ascii=False)}
 Phrases the user taught, as (template, action): {database.get_rules()}
 
+A sentence that only names something to do, like "buy milk", means add.
 For add: title in the user's words without command or time words. due is
 "YYYY-MM-DD HH:MM", "YYYY-MM-DD" or "".
 For complete or delete: task_id of the matching task, even across languages.
