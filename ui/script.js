@@ -1,5 +1,6 @@
-const input = document.getElementById("title");
+const $ = (id) => document.getElementById(id);
 const list = document.querySelector("ul");
+let lastText = "";
 
 async function render() {
   const tasks = await pywebview.api.get_tasks();
@@ -21,6 +22,7 @@ async function render() {
 
     const remove = document.createElement("button");
     remove.textContent = "Delete";
+    remove.className = "delete";
     remove.onclick = async () => {
       await pywebview.api.delete_task(id);
       render();
@@ -32,14 +34,52 @@ async function render() {
 }
 
 async function addTask() {
-  await pywebview.api.add_task(input.value);
-  input.value = "";
+  await pywebview.api.add_task($("title").value);
+  $("title").value = "";
   render();
 }
 
-document.getElementById("add").onclick = addTask;
-input.onkeydown = (event) => {
-  if (event.key === "Enter") addTask();
-};
+async function runCommand() {
+  const text = $("command").value.trim();
+  if (!text || $("run").disabled) return;
+
+  lastText = text;
+  $("run").disabled = true;
+  $("teach").hidden = true;
+  $("message").textContent = "Thinking...";
+
+  const result = await pywebview.api.command(text);
+  $("message").textContent = result.message;
+
+  if (result.confirm_id && confirm(`Delete "${result.title}"?`)) {
+    await pywebview.api.delete_task(result.confirm_id);
+    $("message").textContent = `Deleted: ${result.title}`;
+  }
+
+  $("command").value = "";
+  $("run").disabled = false;
+  $("teach-open").hidden = false;
+  render();
+}
+
+async function saveRule() {
+  const saved = await pywebview.api.teach(lastText, $("teach-action").value, $("teach-task").value);
+  $("message").textContent = saved
+    ? "Learned. Run the sentence again."
+    : "Task name must be part of the sentence, with a command word.";
+
+  if (saved) {
+    $("command").value = lastText;
+    $("teach-task").value = "";
+    $("teach").hidden = true;
+  }
+}
+
+$("add").onclick = addTask;
+$("title").onkeydown = (event) => { if (event.key === "Enter") addTask(); };
+$("run").onclick = runCommand;
+$("command").onkeydown = (event) => { if (event.key === "Enter") runCommand(); };
+$("teach-open").onclick = () => { $("teach").hidden = false; };
+$("teach-save").onclick = saveRule;
 
 window.addEventListener("pywebviewready", render);

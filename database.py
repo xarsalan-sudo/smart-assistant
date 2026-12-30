@@ -20,6 +20,7 @@ def create_table():
             done INTEGER NOT NULL DEFAULT 0
         )
     """)
+    run("CREATE TABLE IF NOT EXISTS rules (template TEXT PRIMARY KEY, action TEXT NOT NULL)")
 
 
 def add_task(title):
@@ -34,8 +35,17 @@ def complete_task(task_id):
     run("UPDATE tasks SET done = 1 WHERE id = ?", (task_id,))
 
 
+def set_done(task_id, done):
+    run("UPDATE tasks SET done = ? WHERE id = ?", (int(done), task_id))
+
+
 def delete_task(task_id):
     run("DELETE FROM tasks WHERE id = ?", (task_id,))
 
-def set_done(task_id, done):
-    run("UPDATE tasks SET done = ? WHERE id = ?", (int(done), task_id))
+
+def save_rule(template, action):
+    run("INSERT OR REPLACE INTO rules VALUES (?, ?)", (template, action))
+
+
+def get_rules():
+    return run("SELECT template, action FROM rules ORDER BY length(template) DESC")

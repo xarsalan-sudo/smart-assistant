@@ -8,9 +8,24 @@
 <body>
   <main>
     <h1>Tasks</h1>
-    <div class="add-row">
+    <div class="row">
       <input id="title" placeholder="Enter a task">
-      <button id="add">Add</button>
+      <button id="add" class="primary">Add</button>
+    </div>
+    <div class="row">
+      <input id="command" placeholder="Ask AI: delete the gym task">
+      <button id="run">Run</button>
+    </div>
+    <p id="message"></p>
+    <button id="teach-open" hidden>Teach</button>
+    <div id="teach" class="row" hidden>
+      <select id="teach-action">
+        <option value="add">Add</option>
+        <option value="complete">Complete</option>
+        <option value="delete">Delete</option>
+      </select>
+      <input id="teach-task" placeholder="Task name from your sentence">
+      <button id="teach-save">Save</button>
     </div>
     <ul></ul>
   </main>
