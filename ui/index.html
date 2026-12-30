@@ -8,27 +8,26 @@
 <body>
   <main>
     <h1>Tasks</h1>
+    <p id="reminder" hidden></p>
     <div class="row">
-      <input id="title" placeholder="Enter a task">
-      <button id="add" class="primary">Add</button>
-    </div>
-    <div class="row">
-      <input id="command" placeholder="Ask AI: delete the gym task">
-      <button id="run">Run</button>
+      <input id="command" placeholder="Add, complete or delete a task">
+      <button id="run" class="primary" aria-label="Send" title="Send">&#8594;</button>
     </div>
     <p id="message"></p>
-    <button id="teach-open" hidden>Teach</button>
-    <div id="teach" class="row" hidden>
-      <select id="teach-action">
-        <option value="add">Add</option>
-        <option value="complete">Complete</option>
-        <option value="delete">Delete</option>
-      </select>
-      <input id="teach-task" placeholder="Task name from your sentence">
-      <button id="teach-save">Save</button>
-    </div>
     <ul></ul>
   </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2>Delete task</h2>
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="delete" class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="script.js"></script>
 </body>
 </html>

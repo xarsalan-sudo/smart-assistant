@@ -1,6 +1,25 @@
 const $ = (id) => document.getElementById(id);
 const list = document.querySelector("ul");
-let lastText = "";
+const reminded = new Set();
+
+function confirmDelete(title) {
+  const dialog = $("confirm");
+  $("confirm-text").textContent =
+    `Are you sure you want to permanently delete "${title}"? This action cannot be undone.`;
+  dialog.returnValue = "";
+  dialog.showModal();
+
+  return new Promise((resolve) => {
+    dialog.onclose = () => resolve(dialog.returnValue === "delete");
+  });
+}
+
+async function removeTask(id, title) {
+  if (!(await confirmDelete(title))) return;
+  await pywebview.api.delete_task(id);
+  $("message").textContent = `Deleted: ${title}`;
+  render();
+}
 
 async function render() {
   const tasks = await pywebview.api.get_tasks();
@@ -27,64 +46,49 @@ async function render() {
     const remove = document.createElement("button");
     remove.textContent = "Delete";
     remove.className = "delete";
-    remove.onclick = async () => {
-      await pywebview.api.delete_task(id);
-      render();
-    };
+    remove.onclick = () => removeTask(id, title);
 
     item.append(box, text, when, remove);
     list.append(item);
   }
 }
 
-async function addTask() {
-  const result = await pywebview.api.add_task($("title").value);
-  $("message").textContent = result.message;
-  if (!result.keep) $("title").value = "";
-  render();
-}
-
 async function runCommand() {
   const text = $("command").value.trim();
   if (!text || $("run").disabled) return;
 
-  lastText = text;
   $("run").disabled = true;
-  $("teach").hidden = true;
   $("message").textContent = "Thinking...";
 
   const result = await pywebview.api.command(text);
   $("message").textContent = result.message;
-
-  if (result.confirm_id && confirm(`Delete "${result.title}"?`)) {
-    await pywebview.api.delete_task(result.confirm_id);
-    $("message").textContent = `Deleted: ${result.title}`;
-  }
-
   if (!result.keep) $("command").value = "";
   $("run").disabled = false;
-  $("teach-open").hidden = false;
+
+  if (result.confirm_id) await removeTask(result.confirm_id, result.title);
   render();
 }
 
-async function saveRule() {
-  const saved = await pywebview.api.teach(lastText, $("teach-action").value, $("teach-task").value);
-  $("message").textContent = saved
-    ? "Learned. Run the sentence again."
-    : "Task name must be part of the sentence, with a command word.";
+async function checkReminders() {
+  const tasks = await pywebview.api.get_tasks();
 
-  if (saved) {
-    $("command").value = lastText;
-    $("teach-task").value = "";
-    $("teach").hidden = true;
+  for (const [id, title, done, due] of tasks) {
+    if (done || !due || due.length < 16 || reminded.has(id)) continue;
+
+    const late = Date.now() - new Date(due.replace(" ", "T"));
+    if (late >= 0 && late < 5 * 60 * 1000) {
+      reminded.add(id);
+      $("reminder").textContent = `Reminder: ${title} (${due.slice(11)})`;
+      $("reminder").hidden = false;
+    }
   }
 }
 
-$("add").onclick = addTask;
-$("title").onkeydown = (event) => { if (event.key === "Enter") addTask(); };
 $("run").onclick = runCommand;
 $("command").onkeydown = (event) => { if (event.key === "Enter") runCommand(); };
-$("teach-open").onclick = () => { $("teach").hidden = false; };
-$("teach-save").onclick = saveRule;
+$("reminder").onclick = () => { $("reminder").hidden = true; };
 
-window.addEventListener("pywebviewready", render);
+window.addEventListener("pywebviewready", () => {
+  render();
+  setInterval(checkReminders, 15000);
+});
