@@ -20,7 +20,7 @@ body {
   display: flex;
   gap: 16px;
   color: var(--text);
-  font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: clamp(15px, 0.5vw + 11px, 19px)/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
   background:
     radial-gradient(circle at 12% 15%, #2a9d8f66, transparent 45%),
     radial-gradient(circle at 90% 90%, #e9a23b4d, transparent 45%),
@@ -34,13 +34,14 @@ body {
   backdrop-filter: blur(24px);
 }
 
-nav { width: 180px; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+nav { width: clamp(170px, 16vw, 260px); flex-shrink: 0; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
 nav strong { padding: 0 10px 16px; }
 main { flex: 1; min-width: 0; overflow: auto; padding: 28px 32px; }
-section { max-width: 640px; }
+section { width: 100%; max-width: 1100px; margin: 0 auto; }
+section > p { max-width: 75ch; }
 
-h1 { margin: 0; font: 600 28px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; }
-h2 { margin: 24px 0 4px; font-size: 16px; font-weight: 600; }
+h1 { margin: 0; font: 600 1.85em/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+h2 { margin: 24px 0 4px; font-size: 1.1em; font-weight: 600; }
 p { margin: 4px 0; }
 #today { color: var(--muted); margin-bottom: 20px; }
 
@@ -73,10 +74,10 @@ nav button[aria-current] { background: var(--field); color: var(--accent); font-
 #tasks li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 #tasks span { overflow-wrap: anywhere; }
 .title { flex: 1; }
-.due { color: var(--muted); font-size: 13px; }
+.due { color: var(--muted); font-size: .87em; }
 #tasks li:has(:checked) .title { color: var(--muted); text-decoration: line-through; }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
-.delete { color: var(--muted); font-size: 13px; }
+.delete { color: var(--muted); font-size: .87em; }
 
 dialog {
   width: min(400px, 90vw);

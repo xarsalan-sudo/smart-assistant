@@ -4,6 +4,7 @@ from paths import DATA_DIR
 
 DB_FILE = DATA_DIR / "tasks.db"
 
+
 def run(query, values=()):
     connection = sqlite3.connect(DB_FILE)
     with connection:
@@ -47,8 +48,8 @@ def delete_task(task_id):
     run("DELETE FROM tasks WHERE id = ?", (task_id,))
 
 
-def save_rule(template, action):
-    run("INSERT OR REPLACE INTO rules VALUES (?, ?)", (template, action))
+def delete_all():
+    run("DELETE FROM tasks")
 
 
 def get_rules():

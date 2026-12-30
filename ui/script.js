@@ -25,10 +25,10 @@ function element(tag, className, text) {
   return node;
 }
 
-function confirmDelete(title) {
+function confirmDelete(heading, text) {
   const dialog = $("confirm");
-  $("confirm-text").textContent =
-    `Are you sure you want to permanently delete “${title}”? This action cannot be undone.`;
+  dialog.querySelector("h2").textContent = heading;
+  $("confirm-text").textContent = text;
   dialog.returnValue = "";
   dialog.showModal();
 
@@ -38,9 +38,20 @@ function confirmDelete(title) {
 }
 
 async function removeTask(id, title) {
-  if (!(await confirmDelete(title))) return;
+  const sure = await confirmDelete("Delete task",
+    `Are you sure you want to permanently delete “${title}”? This action cannot be undone.`);
+  if (!sure) return;
   await pywebview.api.delete_task(id);
   $("message").textContent = `Deleted: ${title}`;
+  render();
+}
+
+async function removeAll(count) {
+  const sure = await confirmDelete("Delete all tasks",
+    `Are you sure you want to permanently delete all tasks (${count})? This action cannot be undone.`);
+  if (!sure) return;
+  await pywebview.api.delete_all();
+  $("message").textContent = "All tasks deleted.";
   render();
 }
 
@@ -80,6 +91,7 @@ async function runCommand() {
   $("run").disabled = false;
 
   if (result.confirm_id) await removeTask(result.confirm_id, result.title);
+  if (result.confirm_all) await removeAll(result.confirm_all);
   render();
 }
 

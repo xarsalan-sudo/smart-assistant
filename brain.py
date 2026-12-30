@@ -13,7 +13,8 @@ MODEL = "gemini-3.5-flash-lite"
 SCHEMA = {
     "type": "object",
     "properties": {
-        "action": {"type": "string", "enum": ["add", "complete", "delete", "unknown"]},
+        "action": {"type": "string",
+                   "enum": ["add", "complete", "delete", "delete_all", "unknown"]},
         "task_id": {"type": "integer"},
         "title": {"type": "string"},
         "due": {"type": "string"},
@@ -34,6 +35,8 @@ A sentence that only names something to do, like "buy milk", means add.
 For add: title in the user's words without command or time words. due is
 "YYYY-MM-DD HH:MM", "YYYY-MM-DD" or "".
 For complete or delete: task_id of the matching task, even across languages.
+Use delete_all only when the user clearly asks to delete every task. If they ask
+to delete only some group, such as all completed tasks, use "unknown".
 If the command, task or time (am or pm) is unclear, use "unknown"
 and put a short English question in reply."""
 

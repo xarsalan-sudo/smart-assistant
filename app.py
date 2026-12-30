@@ -10,6 +10,9 @@ from dates import extract_due
 
 PAGE = Path(__file__).parent / "ui" / "index.html"
 
+# Works without internet too
+DELETE_ALL = r"(?:(?:delete|remove|clear) all(?: tasks)?|(?:sare|saare|sab)(?: tasks?)? (?:delete karo|delete kar do|hata do))"
+
 
 class Api:
     def get_tasks(self):
@@ -31,14 +34,30 @@ class Api:
     def delete_task(self, task_id):
         database.delete_task(task_id)
 
+    def delete_all(self):
+        database.delete_all()
+
+    def ask_delete_all(self):
+        count = len(database.get_tasks())
+        if not count:
+            return {"message": "There are no tasks to delete."}
+        return {"message": "", "confirm_all": count}
+
     def command(self, text):
+        text = text.strip()
+        if re.fullmatch(DELETE_ALL, text.rstrip(".!"), re.IGNORECASE):
+            return self.ask_delete_all()
+
         try:
-            result = think(text.strip())
+            result = think(text)
         except Exception as error:
             print(error)
             return self.local_command(text)
 
         action = result["action"]
+
+        if action == "delete_all":
+            return self.ask_delete_all()
 
         if action == "add" and result["title"].strip():
             title = result["title"].strip()
@@ -59,10 +78,10 @@ class Api:
 
     def local_command(self, text):
         try:
-            result = understand(text.strip())
+            result = understand(text)
         except Exception as error:
             print(error)
-            return {"message": "AI is not available. Check your internet or Ollama.", "keep": True}
+            return {"message": "AI is not available. Check your internet.", "keep": True}
 
         action = result["action"]
         name = result["task"].strip()
@@ -87,20 +106,8 @@ class Api:
 
         return {"message": "", "confirm_id": task_id, "title": title}
 
-    def teach(self, text, action, task):
-        text, task = text.strip(), task.strip()
-        found = re.search(re.escape(task), text, re.IGNORECASE)
-        if action not in ("add", "complete", "delete") or not task or not found:
-            return False
-
-        template = text[:found.start()] + "{task}" + text[found.end():]
-        if template == "{task}":
-            return False
-
-        database.save_rule(template, action)
-        return True
-
 
 database.create_table()
-webview.create_window("Smart Assistant", str(PAGE), js_api=Api(), width=800, height=560)
+webview.create_window("Smart Assistant", str(PAGE), js_api=Api(),
+                      width=900, height=600, min_size=(480, 420))
 webview.start()
