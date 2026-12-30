@@ -22,13 +22,17 @@ def create_table():
     """)
     run("CREATE TABLE IF NOT EXISTS rules (template TEXT PRIMARY KEY, action TEXT NOT NULL)")
 
+    columns = [row[1] for row in run("PRAGMA table_info(tasks)")]
+    if "due" not in columns:
+        run("ALTER TABLE tasks ADD COLUMN due TEXT")
 
-def add_task(title):
-    run("INSERT INTO tasks (title) VALUES (?)", (title,))
+
+def add_task(title, due=None):
+    run("INSERT INTO tasks (title, due) VALUES (?, ?)", (title, due))
 
 
 def get_tasks():
-    return run("SELECT id, title, done FROM tasks ORDER BY id")
+    return run("SELECT id, title, done, due FROM tasks ORDER BY due IS NULL, due, id")
 
 
 def complete_task(task_id):

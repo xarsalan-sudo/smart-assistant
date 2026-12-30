@@ -6,7 +6,7 @@ async function render() {
   const tasks = await pywebview.api.get_tasks();
   list.replaceChildren();
 
-  for (const [id, title, done] of tasks) {
+  for (const [id, title, done, due] of tasks) {
     const item = document.createElement("li");
 
     const box = document.createElement("input");
@@ -20,6 +20,10 @@ async function render() {
     const text = document.createElement("span");
     text.textContent = title;
 
+    const when = document.createElement("span");
+    when.className = "due";
+    when.textContent = due || "";
+
     const remove = document.createElement("button");
     remove.textContent = "Delete";
     remove.className = "delete";
@@ -28,14 +32,15 @@ async function render() {
       render();
     };
 
-    item.append(box, text, remove);
+    item.append(box, text, when, remove);
     list.append(item);
   }
 }
 
 async function addTask() {
-  await pywebview.api.add_task($("title").value);
-  $("title").value = "";
+  const result = await pywebview.api.add_task($("title").value);
+  $("message").textContent = result.message;
+  if (!result.keep) $("title").value = "";
   render();
 }
 
@@ -56,7 +61,7 @@ async function runCommand() {
     $("message").textContent = `Deleted: ${result.title}`;
   }
 
-  $("command").value = "";
+  if (!result.keep) $("command").value = "";
   $("run").disabled = false;
   $("teach-open").hidden = false;
   render();

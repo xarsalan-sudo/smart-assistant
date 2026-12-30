@@ -28,9 +28,9 @@ while True:
             add_task(title)
             print("Task Added")
     elif command == "list":
-        for number, (task_id, title, done) in enumerate(get_tasks(), start=1):
+        for number, (task_id, title, done, due) in enumerate(get_tasks(), start=1):
             mark = "x" if done else " "
-            print(f"{number}. [{mark}] {title}")
+            print(f"{number}. [{mark}] {title} {due or ''}")
     elif command == "done":
         task_id = ask_task_id()
         if task_id is not None:
