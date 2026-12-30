@@ -1,11 +1,34 @@
 const $ = (id) => document.getElementById(id);
-const list = document.querySelector("ul");
+const list = $("tasks");
 const reminded = new Set();
+const pages = document.querySelectorAll("nav button");
+
+for (const button of pages) {
+  button.onclick = () => {
+    for (const other of pages) {
+      const active = other === button;
+      $(`${other.dataset.page}-page`).hidden = !active;
+      if (active) other.setAttribute("aria-current", "page");
+      else other.removeAttribute("aria-current");
+    }
+  };
+}
+
+$("today").textContent = new Date().toLocaleDateString("en-GB", {
+  weekday: "long", day: "numeric", month: "long",
+});
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
 
 function confirmDelete(title) {
   const dialog = $("confirm");
   $("confirm-text").textContent =
-    `Are you sure you want to permanently delete "${title}"? This action cannot be undone.`;
+    `Are you sure you want to permanently delete “${title}”? This action cannot be undone.`;
   dialog.returnValue = "";
   dialog.showModal();
 
@@ -26,29 +49,20 @@ async function render() {
   list.replaceChildren();
 
   for (const [id, title, done, due] of tasks) {
-    const item = document.createElement("li");
-
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = Boolean(done);
+    box.setAttribute("aria-label", `Complete ${title}`);
     box.onchange = async () => {
       await pywebview.api.set_done(id, box.checked);
       render();
     };
 
-    const text = document.createElement("span");
-    text.textContent = title;
-
-    const when = document.createElement("span");
-    when.className = "due";
-    when.textContent = due || "";
-
-    const remove = document.createElement("button");
-    remove.textContent = "Delete";
-    remove.className = "delete";
+    const remove = element("button", "delete", "Delete");
     remove.onclick = () => removeTask(id, title);
 
-    item.append(box, text, when, remove);
+    const item = document.createElement("li");
+    item.append(box, element("span", "title", title), element("span", "due", due || ""), remove);
     list.append(item);
   }
 }
@@ -90,5 +104,6 @@ $("reminder").onclick = () => { $("reminder").hidden = true; };
 
 window.addEventListener("pywebviewready", () => {
   render();
+  $("command").focus();
   setInterval(checkReminders, 15000);
 });

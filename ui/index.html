@@ -2,19 +2,81 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smart Assistant</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Tasks</h1>
-    <p id="reminder" hidden></p>
-    <div class="row">
-      <input id="command" placeholder="Add, complete or delete a task">
-      <button id="run" class="primary" aria-label="Send" title="Send">&#8594;</button>
-    </div>
-    <p id="message"></p>
-    <ul></ul>
+  <nav class="glass">
+    <strong>Smart Assistant</strong>
+    <button data-page="tasks" aria-current="page">Tasks</button>
+    <button data-page="guide">Guide</button>
+    <button data-page="privacy">Privacy</button>
+    <button data-page="terms">Terms</button>
+    <button data-page="about">About</button>
+  </nav>
+
+  <main class="glass">
+    <section id="tasks-page">
+      <h1>Tasks</h1>
+      <p id="today"></p>
+      <p id="reminder" hidden></p>
+      <div class="composer">
+        <input id="command" placeholder="Try: call Ali tomorrow 6pm" aria-label="Command">
+        <button id="run" aria-label="Send" title="Send">&#8593;</button>
+      </div>
+      <p id="message" role="status"></p>
+      <ul id="tasks"></ul>
+    </section>
+
+    <section id="guide-page" hidden>
+      <h1>Guide</h1>
+      <h2>Add a task</h2>
+      <p>Type what you need to do, such as “buy milk” or “gym tomorrow 7am”.</p>
+      <h2>Complete a task</h2>
+      <p>Tick its box, or type “milk is done”.</p>
+      <h2>Delete a task</h2>
+      <p>Press Delete, or type “delete gym”. You will be asked to confirm.</p>
+      <h2>Reminders</h2>
+      <p>A reminder appears at the task’s time only while the app is open.</p>
+      <h2>Without internet</h2>
+      <p>Only simple commands work, such as “add milk” or “delete milk”.</p>
+    </section>
+
+    <section id="privacy-page" hidden>
+      <h1>Privacy policy</h1>
+      <h2>Stored on this computer</h2>
+      <p>Tasks are saved in a database in your Windows AppData folder, under SmartAssistant.</p>
+      <h2>Sent to Google</h2>
+      <p>When you send a command, the command, your task list and any saved phrases go to Google’s Gemini API to be understood. On the free tier, Google may use this data to improve its products. Do not enter passwords or private information.</p>
+      <h2>Local backup</h2>
+      <p>If Gemini is unavailable and Ollama is installed, commands are processed on this computer.</p>
+      <h2>Removing your data</h2>
+      <p>Close the app and delete the SmartAssistant folder in AppData. This does not remove data already sent to Google.</p>
+    </section>
+
+    <section id="terms-page" hidden>
+      <h1>Terms and conditions</h1>
+      <h2>Use</h2>
+      <p>This is a personal learning project, provided as is, without any warranty.</p>
+      <h2>Accuracy</h2>
+      <p>AI can misread a command. Check important tasks and times yourself.</p>
+      <h2>Reliability</h2>
+      <p>Do not rely on this app for medical, legal, financial or safety reminders.</p>
+      <h2>Your key</h2>
+      <p>You are responsible for your Gemini API key, its limits and any charges. Google’s terms apply to its service.</p>
+    </section>
+
+    <section id="about-page" hidden>
+      <h1>About</h1>
+      <p>Smart Assistant 1.0</p>
+      <p>Built by Arsalan Ashraf.</p>
+      <h2>Developer</h2>
+      <p><a href="https://github.com/xarsalan-sudo" target="_blank">GitHub</a></p>
+      <p><a href="https://www.linkedin.com/in/YOUR_LINKEDIN_USERNAME" target="_blank">LinkedIn</a></p>
+      <h2>Source code</h2>
+      <p><a href="https://github.com/xarsalan-sudo/smart-assistant" target="_blank">smart-assistant on GitHub</a></p>
+    </section>
   </main>
 
   <dialog id="confirm">
