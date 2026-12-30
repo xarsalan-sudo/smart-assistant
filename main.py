@@ -1,7 +1,9 @@
-from storage import load_tasks, save_tasks
+from database import create_table, add_task, get_tasks, complete_task, delete_task
 
 
-def ask_number(tasks):
+def ask_task_id():
+    tasks = get_tasks()
+
     try:
         number = int(input("Task Number: "))
     except ValueError:
@@ -9,13 +11,13 @@ def ask_number(tasks):
         return None
 
     if 1 <= number <= len(tasks):
-        return number - 1
+        return tasks[number - 1][0]
 
     print("Task not Found")
     return None
 
 
-tasks = load_tasks()
+create_table()
 
 while True:
     command = input("> ").strip().lower()
@@ -23,23 +25,20 @@ while True:
     if command == "add":
         title = input("Task: ").strip()
         if title:
-            tasks.append({"title": title, "done": False})
-            save_tasks(tasks)
+            add_task(title)
             print("Task Added")
     elif command == "list":
-        for number, task in enumerate(tasks, start=1):
-            mark = "x" if task["done"] else " "
-            print(f"{number}. [{mark}] {task['title']}")
+        for number, (task_id, title, done) in enumerate(get_tasks(), start=1):
+            mark = "x" if done else " "
+            print(f"{number}. [{mark}] {title}")
     elif command == "done":
-        index = ask_number(tasks)
-        if index is not None:
-            tasks[index]["done"] = True
-            save_tasks(tasks)
+        task_id = ask_task_id()
+        if task_id is not None:
+            complete_task(task_id)
     elif command == "delete":
-        index = ask_number(tasks)
-        if index is not None:
-            tasks.pop(index)
-            save_tasks(tasks)
+        task_id = ask_task_id()
+        if task_id is not None:
+            delete_task(task_id)
     elif command == "exit":
         break
     else:
