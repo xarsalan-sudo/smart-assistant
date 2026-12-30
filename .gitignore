@@ -5,4 +5,5 @@ __pycache__/
 tasks.json
 build/
 dist/
+installer/
 *.spec

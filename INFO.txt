@@ -1,0 +1,10 @@
+Before you install
+
+- Tasks are stored on this computer in %LOCALAPPDATA%\SmartAssistant.
+- With a Gemini API key, each command and your task list are sent to Google.
+  On the free tier, Google may use this data to improve its products.
+- To use Gemini, create a file named .env in that folder with this line:
+  GEMINI_API_KEY=your_key_here
+- Without a key, only simple commands work, such as "add milk".
+- Reminders appear only while the app is open.
+- Uninstalling does not delete your tasks or your key.

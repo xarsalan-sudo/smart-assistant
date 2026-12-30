@@ -1,0 +1,14 @@
+Smart Assistant - License Agreement
+Copyright (c) 2026 Arsalan Ashraf
+
+1. You may install and use this software free of charge.
+2. The software is provided "as is", without warranty of any kind.
+3. The developer is not liable for any loss or damage from its use, including
+   missed reminders, wrong AI results or lost data.
+4. AI features use Google's Gemini API with your own API key. Google's terms
+   apply, and you are responsible for any limits or charges.
+5. Do not rely on this software for medical, legal, financial or safety tasks.
+
+Queries: mymsac113@hotmail.com
+
+If you do not accept these terms, do not install the software.
