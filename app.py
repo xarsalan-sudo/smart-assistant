@@ -4,7 +4,8 @@ from pathlib import Path
 import webview
 
 import database
-from ai import understand
+from ai import understand, find_matches
+from dates import extract_due
 
 PAGE = Path(__file__).parent / "ui" / "index.html"
 
@@ -13,9 +14,15 @@ class Api:
     def get_tasks(self):
         return database.get_tasks()
 
-    def add_task(self, title):
-        if title.strip():
-            database.add_task(title.strip())
+    def add_task(self, text):
+        title, due, ask = extract_due(text.strip())
+        if ask:
+            return {"message": "Write am or pm, or subah or shaam before the time.", "keep": True}
+        if not title:
+            return {"message": "Enter a task name.", "keep": True}
+
+        database.add_task(title, due)
+        return {"message": f"Added: {title}"}
 
     def set_done(self, task_id, done):
         database.set_done(task_id, done)
@@ -37,18 +44,15 @@ class Api:
             return {"message": "I did not understand that."}
 
         if action == "add":
-            database.add_task(name)
-            return {"message": f"Added: {name}"}
+            return self.add_task(name)
 
-        matches = [t for t in database.get_tasks() if name.lower() in t[1].lower()]
-        exact = [t for t in matches if t[1].lower() == name.lower()]
-        if exact:
-            matches = exact[:1]
+        tasks = sorted(database.get_tasks(), key=lambda t: t[2])
+        matches = find_matches(name, tasks)
 
         if len(matches) != 1:
             return {"message": f"Found {len(matches)} matching tasks. Use the buttons or be specific."}
 
-        task_id, title, done = matches[0]
+        task_id, title = matches[0][:2]
 
         if action == "complete":
             database.set_done(task_id, True)

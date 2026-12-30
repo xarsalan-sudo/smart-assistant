@@ -37,6 +37,14 @@ RULES = [
     ("complete", r"(?:complete|done) (.+)"),
 ]
 
+ALIASES = [
+    ("milk", "doodh", "dhood", "dudh"),
+    ("water", "paani", "pani"),
+    ("book", "kitab", "kitaab"),
+    ("medicine", "dawai", "dawa"),
+    ("vegetables", "sabzi", "sabji"),
+]
+
 
 def match_learned(text):
     for template, action in database.get_rules():
@@ -74,6 +82,48 @@ def understand(text):
         keep_alive="30m",
     )
     return json.loads(response.message.content)
+
+
+def normalize(text):
+    lookup = {word: group[0] for group in ALIASES for word in group}
+    return " ".join(lookup.get(word, word) for word in text.lower().split())
+
+
+def ai_match(name, tasks):
+    if not tasks:
+        return []
+
+    titles = "\n".join(f"{i}. {task[1]}" for i, task in enumerate(tasks, start=1))
+    response = chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": "Pick the task that means the same as the user's words, "
+                                          "in English, Hindi or Hinglish. Answer 0 if none matches."},
+            {"role": "user", "content": f"Tasks:\n{titles}\n\nWords: {name}"},
+        ],
+        format={"type": "object", "properties": {"number": {"type": "integer"}}, "required": ["number"]},
+        options={"temperature": 0},
+        keep_alive="30m",
+    )
+    number = json.loads(response.message.content)["number"]
+    return [tasks[number - 1]] if 1 <= number <= len(tasks) else []
+
+
+def find_matches(name, tasks):
+    key = normalize(name)
+    exact = [t for t in tasks if normalize(t[1]) == key]
+    if exact:
+        return exact[:1]
+
+    partial = [t for t in tasks if key in normalize(t[1])]
+    if partial:
+        return partial
+
+    try:
+        return ai_match(name, tasks)
+    except Exception as error:
+        print(error)
+        return []
 
 
 if __name__ == "__main__":
