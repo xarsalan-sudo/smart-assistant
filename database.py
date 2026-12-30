@@ -36,3 +36,6 @@ def complete_task(task_id):
 
 def delete_task(task_id):
     run("DELETE FROM tasks WHERE id = ?", (task_id,))
+
+def set_done(task_id, done):
+    run("UPDATE tasks SET done = ? WHERE id = ?", (int(done), task_id))
