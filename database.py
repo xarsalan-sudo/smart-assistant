@@ -1,8 +1,8 @@
 import sqlite3
-from pathlib import Path
 
-DB_FILE = Path(__file__).with_name("tasks.db")
+from paths import DATA_DIR
 
+DB_FILE = DATA_DIR / "tasks.db"
 
 def run(query, values=()):
     connection = sqlite3.connect(DB_FILE)

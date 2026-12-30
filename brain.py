@@ -3,10 +3,12 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 from google import genai
+from paths import DATA_DIR
 
 import database
+from paths import DATA_DIR
 
-load_dotenv()
+load_dotenv(DATA_DIR / ".env")
 MODEL = "gemini-3.5-flash-lite"
 
 SCHEMA = {
