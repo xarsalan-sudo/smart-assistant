@@ -5,6 +5,7 @@ import webview
 
 import database
 from ai import understand, find_matches
+from brain import think
 from dates import extract_due
 
 PAGE = Path(__file__).parent / "ui" / "index.html"
@@ -32,16 +33,42 @@ class Api:
 
     def command(self, text):
         try:
+            result = think(text.strip())
+        except Exception as error:
+            print(error)
+            return self.local_command(text)
+
+        action = result["action"]
+
+        if action == "add" and result["title"].strip():
+            title = result["title"].strip()
+            database.add_task(title, result["due"] or None)
+            return {"message": f"Added: {title}"}
+
+        titles = {t[0]: t[1] for t in database.get_tasks()}
+        task_id = result["task_id"]
+
+        if action == "complete" and task_id in titles:
+            database.set_done(task_id, True)
+            return {"message": f"Completed: {titles[task_id]}"}
+
+        if action == "delete" and task_id in titles:
+            return {"message": "", "confirm_id": task_id, "title": titles[task_id]}
+
+        return {"message": result["reply"] or "I did not understand that.", "keep": True}
+
+    def local_command(self, text):
+        try:
             result = understand(text.strip())
         except Exception as error:
             print(error)
-            return {"message": "AI is not available. Check Ollama."}
+            return {"message": "AI is not available. Check your internet or Ollama.", "keep": True}
 
         action = result["action"]
         name = result["task"].strip()
 
         if action == "unknown" or not name:
-            return {"message": "I did not understand that."}
+            return {"message": "I did not understand that.", "keep": True}
 
         if action == "add":
             return self.add_task(name)
