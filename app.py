@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from pathlib import Path
 
 import webview
@@ -14,7 +15,58 @@ PAGE = Path(__file__).parent / "ui" / "index.html"
 DELETE_ALL = r"(?:(?:delete|remove|clear) all(?: tasks)?|(?:sare|saare|sab)(?: tasks?)? (?:delete karo|delete kar do|hata do))"
 
 
+LANGUAGES = ("English", "Urdu")  # more coming soon
+
+
+def clean_due(due):
+    """Accept only the two date formats the app understands."""
+    due = due.strip().replace("T", " ")
+    if len(due) == 19:  # drop seconds
+        due = due[:16]
+    for pattern in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(due, pattern).strftime(pattern)
+        except ValueError:
+            pass
+    return None
+
+
+PAST_MESSAGE = "That time has already passed. Please give a new time."
+
+
+def is_past(due):
+    if not due:
+        return False
+    now = datetime.now()
+    if len(due) == 10:  # date only
+        return due < f"{now:%Y-%m-%d}"
+    return due < f"{now:%Y-%m-%d %H:%M}"
+
+
+def is_past(due):
+    if not due:
+        return False
+    now = datetime.now()
+    if len(due) == 10:  # date only
+        return due < str(now.date())
+    return due < now.strftime("%Y-%m-%d %H:%M")
+
+
 class Api:
+    def get_time_format(self):
+        return database.get_setting("time_format", "12")
+
+    def set_time_format(self, value):
+        if value in ("12", "24"):
+            database.save_setting("time_format", value)
+
+    def get_language(self):
+        return database.get_setting("language", "English")
+
+    def set_language(self, language):
+        if language in LANGUAGES:
+            database.save_setting("language", language)
+
     def get_tasks(self):
         return database.get_tasks()
 
@@ -25,6 +77,12 @@ class Api:
         if not title:
             return {"message": "Enter a task name.", "keep": True}
 
+        if is_past(due):
+            return {"message": PAST_MESSAGE, "keep": True}
+
+        if is_past(due):
+            return {"message": "That time has already passed. Give a future time.", "keep": True}
+
         database.add_task(title, due)
         return {"message": f"Added: {title}"}
 
@@ -33,6 +91,22 @@ class Api:
 
     def delete_task(self, task_id):
         database.delete_task(task_id)
+
+    def update_task(self, task_id, title, date, time):
+        title = title.strip()
+        if not title:
+            return {"message": "Task name cannot be empty.", "keep": True}
+
+        if time and not date:
+            date = str(datetime.now().date())
+        due = f"{date} {time}".strip() or None
+
+        old_due = next((t[3] for t in database.get_tasks() if t[0] == task_id), None)
+        if due != old_due and is_past(due):
+            return {"message": PAST_MESSAGE, "keep": True}
+
+        database.update_task(task_id, title, due)
+        return {"message": f"Updated: {title}"}
 
     def delete_all(self):
         database.delete_all()
@@ -43,38 +117,78 @@ class Api:
             return {"message": "There are no tasks to delete."}
         return {"message": "", "confirm_all": count}
 
+    def add_many(self, items):
+        new = [(i["title"].strip(), clean_due(i["due"])) for i in items if i["title"].strip()]
+        if not new:
+            return {"message": "Enter a task name.", "keep": True}
+        if any(is_past(due) for _, due in new):
+            return {"message": "That time has already passed. Give a future time.", "keep": True}
+
+        for title, due in new:
+            database.add_task(title, due)
+        return {"message": "Added: " + ", ".join(title for title, _ in new)}
+
+    def update_many(self, changes, tasks):
+        edits = []
+        for change in changes:
+            task = tasks.get(change["id"])
+            if not task:
+                continue
+            task_id, old_title, old_done, old_due = task
+            title = change["title"].strip() or old_title
+            due = clean_due(change["due"]) or old_due  # never lose a date by mistake
+            done = change["done"]
+
+            if (title, due, done) == (old_title, old_due, bool(old_done)):
+                continue  # nothing is different
+            if due != old_due and is_past(due):
+                return {"message": "That time has already passed. Give a future time.", "keep": True}
+            edits.append((task_id, title, due, done))
+
+        if not edits:
+            return {"message": "Nothing was changed. Please say it another way.", "keep": True}
+
+        for task_id, title, due, done in edits:
+            database.update_task(task_id, title, due)
+            database.set_done(task_id, done)
+
+        if len(edits) == 1:
+            return {"message": f"Updated: {edits[0][1]}"}
+        return {"message": f"Updated {len(edits)} tasks."}
+
     def command(self, text):
         text = text.strip()
         if re.fullmatch(DELETE_ALL, text.rstrip(".!"), re.IGNORECASE):
             return self.ask_delete_all()
 
         try:
-            result = think(text)
+            result = think(text, self.get_language())
         except Exception as error:
             print(error)
             return self.local_command(text)
 
         action = result["action"]
+        tasks = {t[0]: t for t in database.get_tasks()}
 
         if action == "delete_all":
             return self.ask_delete_all()
 
-        if action == "add" and result["title"].strip():
-            title = result["title"].strip()
-            database.add_task(title, result["due"] or None)
-            return {"message": f"Added: {title}"}
+        if action == "add":
+            return self.add_many(result["items"])
 
-        titles = {t[0]: t[1] for t in database.get_tasks()}
-        task_id = result["task_id"]
+        if action == "update":
+            return self.update_many(result["changes"], tasks)
 
-        if action == "complete" and task_id in titles:
-            database.set_done(task_id, True)
-            return {"message": f"Completed: {titles[task_id]}"}
+        if action == "delete":
+            ids = [i for i in dict.fromkeys(result["ids"]) if i in tasks]
+            if ids:
+                return {"message": "", "confirm_ids": ids, "titles": [tasks[i][1] for i in ids]}
 
-        if action == "delete" and task_id in titles:
-            return {"message": "", "confirm_id": task_id, "title": titles[task_id]}
+        return {"message": result["reply"] or "No matching task found.", "keep": True}
 
-        return {"message": result["reply"] or "I did not understand that.", "keep": True}
+    def delete_tasks(self, ids):
+        for task_id in ids:
+            database.delete_task(task_id)
 
     def local_command(self, text):
         try:

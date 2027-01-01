@@ -1,0 +1,9 @@
+{
+  "name": "smart-assistant-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "ratelimits": [
+    { "name": "PER_USER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "EVERYONE", "namespace_id": "1002", "simple": { "limit": 15, "period": 60 } }
+  ]
+}

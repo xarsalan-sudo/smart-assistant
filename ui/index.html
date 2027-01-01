@@ -10,6 +10,7 @@
   <nav class="glass">
     <strong>Smart Assistant</strong>
     <button data-page="tasks" aria-current="page">Tasks</button>
+    <button data-page="settings">Settings</button>
     <button data-page="guide">Guide</button>
     <button data-page="privacy">Privacy</button>
     <button data-page="terms">Terms</button>
@@ -20,13 +21,40 @@
     <section id="tasks-page">
       <h1>Tasks</h1>
       <p id="today"></p>
-      <p id="reminder" hidden></p>
       <div class="composer">
         <input id="command" placeholder="Try: call Ali tomorrow 6pm" aria-label="Command">
         <button id="run" aria-label="Send" title="Send">&#8593;</button>
       </div>
-      <p id="message" role="status"></p>
+      <div class="toolbar">
+        <div id="filters" role="group" aria-label="Filter tasks">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="today" aria-pressed="false">Today</button>
+          <button data-filter="upcoming" aria-pressed="false">Upcoming</button>
+          <button data-filter="done" aria-pressed="false">Completed</button>
+        </div>
+        <input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+      </div>
       <ul id="tasks"></ul>
+    </section>
+
+    <section id="settings-page" hidden>
+      <h1>Settings</h1>
+      <h2><label for="language">Task language</label></h2>
+      <p>AI writes new tasks in this language. You can type in any language.</p>
+      <select id="language">
+        <option value="English">English</option>
+        <option value="Urdu">اردو (Urdu)</option>
+        <option disabled>Hindi (coming soon)</option>
+        <option disabled>Arabic (coming soon)</option>
+        <option disabled>More languages (coming soon)</option>
+      </select>
+      <p>Tasks you already have are not changed. Without internet, tasks are saved as typed.</p>
+      <h2><label for="time-format">Time format</label></h2>
+      <p>Choose how task and reminder times are shown.</p>
+      <select id="time-format">
+        <option value="12">12-hour (6:00 PM)</option>
+        <option value="24">24-hour (18:00)</option>
+      </select>
     </section>
 
     <section id="guide-page" hidden>
@@ -35,6 +63,10 @@
       <p>Type what you need to do, such as “buy milk” or “gym tomorrow 7am”.</p>
       <h2>Complete a task</h2>
       <p>Tick its box, or type “milk is done”.</p>
+      <h2>Edit a task</h2>
+      <p>Press Edit, or type “change gym time to 8pm”.</p>
+      <h2>Find a task</h2>
+      <p>Use the Today, Upcoming and Completed filters, or search by name.</p>
       <h2>Delete a task</h2>
       <p>Press Delete, or type “delete gym”. You will be asked to confirm.</p>
       <h2>Reminders</h2>
@@ -47,8 +79,8 @@
       <h1>Privacy policy</h1>
       <h2>Stored on this computer</h2>
       <p>Tasks are saved in a database in your Windows AppData folder, under SmartAssistant.</p>
-      <h2>Sent to Google</h2>
-      <p>When you send a command, the command, your task list and any saved phrases go to Google’s Gemini API to be understood. On the free tier, Google may use this data to improve its products. Do not enter passwords or private information.</p>
+      <h2>Sent online</h2>
+      <p>Each command, your task list and saved phrases go to the developer’s Cloudflare server and then to Google’s Gemini API. The server code does not save them. On the free tier, Google may use this data to improve its products. Do not enter passwords or private information.</p>
       <h2>Local backup</h2>
       <p>If Gemini is unavailable and Ollama is installed, commands are processed on this computer.</p>
       <h2>Removing your data</h2>
@@ -63,13 +95,13 @@
       <p>AI can misread a command. Check important tasks and times yourself.</p>
       <h2>Reliability</h2>
       <p>Do not rely on this app for medical, legal, financial or safety reminders.</p>
-      <h2>Your key</h2>
-      <p>You are responsible for your Gemini API key, its limits and any charges. Google’s terms apply to its service.</p>
+      <h2>AI service</h2>
+      <p>AI use is shared by all users and limited. It may stop or change at any time. You must be 18 or older to use this app. Google’s terms apply to its service.</p>
     </section>
 
     <section id="about-page" hidden>
       <h1>About</h1>
-      <p>Smart Assistant 1.0</p>
+      <p>Smart Assistant 1.1</p>
       <p>Built by Arsalan Ashraf.</p>
       <h2>Developer</h2>
       <p><a href="https://github.com/xarsalan-sudo" target="_blank">GitHub</a></p>
@@ -80,6 +112,22 @@
       <p><a href="https://github.com/xarsalan-sudo/smart-assistant" target="_blank">smart-assistant on GitHub</a></p>
     </section>
   </main>
+  <div id="reminder" role="alertdialog" aria-labelledby="reminder-title" hidden>
+    <p class="due">Reminder <span id="reminder-time"></span></p>
+    <p id="reminder-title"></p>
+    <div class="snooze-row">
+      <span>Snooze</span>
+      <button data-snooze="1">1 min</button>
+      <button data-snooze="3">3 min</button>
+      <button data-snooze="5">5 min</button>
+      <button data-snooze="10">10 min</button>
+    </div>
+    <div class="actions">
+      <button id="reminder-done" class="primary">&#10003; Done</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" hidden></div>
 
   <dialog id="confirm">
     <form method="dialog">
@@ -88,6 +136,19 @@
       <div class="actions">
         <button value="cancel" autofocus>Cancel</button>
         <button value="delete" class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit">
+    <form method="dialog">
+      <h2>Edit task</h2>
+      <label>Task <input id="edit-title" required></label>
+      <label>Date <input id="edit-date" type="date"></label>
+      <label>Time <input id="edit-time" type="time"></label>
+      <div class="actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="primary">Save</button>
       </div>
     </form>
   </dialog>

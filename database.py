@@ -23,6 +23,8 @@ def create_table():
     """)
     run("CREATE TABLE IF NOT EXISTS rules (template TEXT PRIMARY KEY, action TEXT NOT NULL)")
 
+    run("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+
     columns = [row[1] for row in run("PRAGMA table_info(tasks)")]
     if "due" not in columns:
         run("ALTER TABLE tasks ADD COLUMN due TEXT")
@@ -48,9 +50,22 @@ def delete_task(task_id):
     run("DELETE FROM tasks WHERE id = ?", (task_id,))
 
 
+def update_task(task_id, title, due):
+    run("UPDATE tasks SET title = ?, due = ? WHERE id = ?", (title, due, task_id))
+
+
 def delete_all():
     run("DELETE FROM tasks")
 
 
 def get_rules():
     return run("SELECT template, action FROM rules ORDER BY length(template) DESC")
+
+
+def get_setting(name, default):
+    rows = run("SELECT value FROM settings WHERE name = ?", (name,))
+    return rows[0][0] if rows else default
+
+
+def save_setting(name, value):
+    run("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)", (name, value))

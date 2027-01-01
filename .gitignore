@@ -7,3 +7,6 @@ build/
 dist/
 installer/
 *.spec
+.wrangler/
+node_modules/
+.dev.vars
