@@ -27,8 +27,9 @@ const SCHEMA = {
       },
     },
     reply: { type: "string" },
+    options: { type: "array", items: { type: "string" } },
   },
-  required: ["action", "items", "ids", "changes", "reply"],
+  required: ["action", "items", "ids", "changes", "reply", "options"],
 };
 
 const fail = (status, error) => Response.json({ error }, { status });
@@ -52,7 +53,7 @@ export default {
       return fail(400, "Invalid JSON");
     }
 
-    const { text, now, tasks, rules } = data ?? {};
+    const { text, now, tasks, rules, memory } = data ?? {};
     if (typeof text !== "string" || !text.trim() || text.length > 500 || !Array.isArray(tasks)) {
       return fail(400, "Invalid input");
     }
@@ -63,6 +64,10 @@ export default {
 Now: ${String(now).slice(0, 40)}
 Tasks: ${JSON.stringify(tasks.slice(0, 100))}
 Phrases the user taught, as (template, action): ${JSON.stringify(rules ?? []).slice(0, 2000)}
+
+Earlier answers from this user: ${JSON.stringify(Array.isArray(memory) ? memory.slice(0, 20) : []).slice(0, 3000)}
+Use them to resolve the same kind of doubt without asking again. Do not reuse an
+answer about one particular task for a different task.
 
 Choose one action. Fill unused lists with [] and unused reply with "".
 For tasks, "kal" means tomorrow and "parso" or "parsu" means the day after tomorrow.
@@ -92,9 +97,19 @@ the values; never return them unchanged. Copy only the fields the user did not a
 
 delete: ids of every matching task. delete_all: only when asked to delete every task.
 
+Never guess what to do. Words like "isko kar do", "do it" or "this one" name no action
+and no task: use unknown, ask "What should I do?" with options "Complete" and
+"Delete". After that answer, if the task is still not named, ask which task.
+
+When you update a task because the user mentioned it again (not for a plain tick,
+untick or time change of a named task), also write its title in ${language}.
+
 If a new time the user gives is earlier than Now, use unknown and ask for a future time.
 Also use unknown if the request or am/pm is unclear or nothing matches, and put one
-short English question in reply.`;
+short English question in reply, with 2 or 3 short likely answers in options, such
+as "6:00 AM" and "6:00 PM", or "Yes" and "No". Otherwise options is [].
+If the message contains "Question:" and "My answer:", the user has answered you.
+Act on that answer and do not ask the same question again.`;
 
     const ask = () => fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,

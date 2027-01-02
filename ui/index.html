@@ -80,7 +80,7 @@
       <h2>Stored on this computer</h2>
       <p>Tasks are saved in a database in your Windows AppData folder, under SmartAssistant.</p>
       <h2>Sent online</h2>
-      <p>Each command, your task list and saved phrases go to the developer’s Cloudflare server and then to Google’s Gemini API. The server code does not save them. On the free tier, Google may use this data to improve its products. Do not enter passwords or private information.</p>
+      <p>Each command, your task list, saved phrases and your answers to AI questions go to the developer’s Cloudflare server and then to Google’s Gemini API. The server code does not save them. On the free tier, Google may use this data to improve its products. Do not enter passwords or private information.</p>
       <h2>Local backup</h2>
       <p>If Gemini is unavailable and Ollama is installed, commands are processed on this computer.</p>
       <h2>Removing your data</h2>
@@ -128,6 +128,18 @@
   </div>
 
   <div id="toast" role="status" hidden></div>
+
+  <dialog id="ask">
+    <form method="dialog">
+      <h2 id="ask-question" dir="auto"></h2>
+      <div id="ask-options"></div>
+      <label>Something else <input id="ask-text" dir="auto" maxlength="80" placeholder="Write your answer"></label>
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button value="send" class="primary">Send</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="confirm">
     <form method="dialog">

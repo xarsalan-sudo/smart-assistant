@@ -176,3 +176,9 @@ nav strong { font-size: 1.15em; }
 #reminder .actions { margin-top: 12px; }
 
 .due { white-space: nowrap; }
+
+/* AI question card */
+#ask-question { font-size: 1.2em; line-height: 1.4; overflow-wrap: anywhere; }
+#ask-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+#ask-options button { padding: 8px 16px; border: 1px solid var(--accent); color: var(--accent); }
+#ask-options button:hover { background: var(--accent); color: var(--on-accent); }

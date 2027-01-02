@@ -191,6 +191,37 @@ async function render() {
   }
 }
 
+// Show the AI's question and return the answer, or "" if cancelled
+function askQuestion(question, options) {
+  const dialog = $("ask");
+  $("ask-question").textContent = question;
+  $("ask-text").value = "";
+
+  $("ask-options").replaceChildren(...options.map((option) => {
+    const button = element("button", "", option);
+    button.type = "button";
+    button.onclick = () => {
+      $("ask-text").value = option;
+      dialog.close("send");
+    };
+    return button;
+  }));
+
+  dialog.returnValue = "";
+  dialog.showModal();
+
+  return new Promise((resolve) => {
+    dialog.onclose = () => resolve(dialog.returnValue === "send" ? $("ask-text").value.trim() : "");
+  });
+}
+
+$("ask-text").onkeydown = (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault(); // Enter would otherwise press Cancel
+    $("ask").close("send");
+  }
+};
+
 async function runCommand() {
   const text = $("command").value.trim();
   if (!text || $("run").disabled) return;
@@ -198,7 +229,16 @@ async function runCommand() {
   $("run").disabled = true;
   notify("Thinking…", true);
 
-  const result = await pywebview.api.command(text);
+  let result = await pywebview.api.command(text);
+
+  // The AI may ask up to two questions before acting
+  for (let round = 0; result.question && round < 2; round++) {
+    notify("");
+    const answer = await askQuestion(result.question, result.options);
+    if (!answer) break;
+    notify("Thinking…", true);
+    result = await pywebview.api.answer(result.original, result.question, answer);
+  }
   notify(result.message);
   if (!result.keep) $("command").value = "";
   $("run").disabled = false;

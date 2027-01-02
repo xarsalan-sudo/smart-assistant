@@ -34,6 +34,21 @@ def clean_due(due):
 PAST_MESSAGE = "That time has already passed. Please give a new time."
 
 
+# An hour followed by "baje" (any script) could be morning or evening
+BARE_HOUR = r"(?<![\d:])(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(?:baje|bje|o'clock|بجے|बजे)"
+DAY_PART = (r"\d\s*[ap]\.?m\b|\b(?:subah|subha|subh|dopahar|dopehar|shaam|sham|raat|"
+            r"morning|afternoon|evening|night|tonight|noon)\b|صبح|دوپہر|شام|رات|सुबह|दोपहर|शाम|रात")
+
+
+def unclear_time(text):
+    """Return two choices like ["6:00 AM", "6:00 PM"] when the user must choose."""
+    found = re.search(BARE_HOUR, text, re.IGNORECASE)
+    if not found or re.search(DAY_PART, text, re.IGNORECASE):
+        return None
+    time = f"{int(found.group(1))}:{found.group(2) or '00'}"
+    return [f"{time} AM", f"{time} PM"]
+
+
 def is_past(due):
     if not due:
         return False
@@ -41,15 +56,6 @@ def is_past(due):
     if len(due) == 10:  # date only
         return due < f"{now:%Y-%m-%d}"
     return due < f"{now:%Y-%m-%d %H:%M}"
-
-
-def is_past(due):
-    if not due:
-        return False
-    now = datetime.now()
-    if len(due) == 10:  # date only
-        return due < str(now.date())
-    return due < now.strftime("%Y-%m-%d %H:%M")
 
 
 class Api:
@@ -161,6 +167,11 @@ class Api:
         if re.fullmatch(DELETE_ALL, text.rstrip(".!"), re.IGNORECASE):
             return self.ask_delete_all()
 
+        choices = unclear_time(text)
+        if choices:
+            return {"message": "", "keep": True, "question": "Morning or evening?",
+                    "options": choices, "original": text}
+
         try:
             result = think(text, self.get_language())
         except Exception as error:
@@ -184,7 +195,23 @@ class Api:
             if ids:
                 return {"message": "", "confirm_ids": ids, "titles": [tasks[i][1] for i in ids]}
 
+        if action == "unknown" and result["reply"]:
+            return {"message": "", "keep": True, "question": result["reply"],
+                    "options": result.get("options", [])[:3], "original": text}
+
         return {"message": result["reply"] or "No matching task found.", "keep": True}
+
+    def answer(self, original, question, answer):
+        answer = answer.strip()[:80]
+        if not answer:
+            return {"message": "No answer given.", "keep": True}
+
+        if question == "Morning or evening?":
+            # Put the chosen time into the sentence, so it also works offline
+            return self.command(re.sub(BARE_HOUR, answer, original, count=1, flags=re.IGNORECASE))
+
+        database.save_memory(original.split("\n")[0], question, answer)
+        return self.command(f"{original}\nQuestion: {question}\nMy answer: {answer}")
 
     def delete_tasks(self, ids):
         for task_id in ids:

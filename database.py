@@ -25,6 +25,18 @@ def create_table():
 
     run("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
+    run("CREATE TABLE IF NOT EXISTS memory (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "request TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL)")
+
+    run("""
+        CREATE TABLE IF NOT EXISTS memory (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            request TEXT NOT NULL,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL
+        )
+    """)
+
     columns = [row[1] for row in run("PRAGMA table_info(tasks)")]
     if "due" not in columns:
         run("ALTER TABLE tasks ADD COLUMN due TEXT")
@@ -69,3 +81,22 @@ def get_setting(name, default):
 
 def save_setting(name, value):
     run("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)", (name, value))
+
+
+def save_memory(request, question, answer):
+    run("INSERT INTO memory (request, question, answer) VALUES (?, ?, ?)",
+        (request, question, answer))
+
+
+def get_memory():
+    rows = run("SELECT request, question, answer FROM memory ORDER BY id DESC LIMIT 20")
+    return [{"request": r, "question": q, "answer": a} for r, q, a in rows]
+
+
+def save_memory(request, question, answer):
+    run("INSERT INTO memory (request, question, answer) VALUES (?, ?, ?)",
+        (request, question, answer))
+
+
+def get_memory(limit=20):
+    return run("SELECT request, question, answer FROM memory ORDER BY id DESC LIMIT ?", (limit,))
