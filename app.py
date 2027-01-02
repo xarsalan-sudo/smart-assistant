@@ -40,6 +40,11 @@ DAY_PART = (r"\d\s*[ap]\.?m\b|\b(?:subah|subha|subh|dopahar|dopehar|shaam|sham|r
             r"morning|afternoon|evening|night|tonight|noon)\b|صبح|دوپہر|شام|رات|सुबह|दोपहर|शाम|रात")
 
 
+# Commands that name neither a task nor an action
+VAGUE = (r"(?:(?:isko|isse|isey|ise|usko|usse|use|is ko|us ko|ye|yeh)\s+)?(?:kar\s?do|kardo|kar den?|karo)"
+         r"|do (?:it|this|that)(?: one)?|(?:اسے|اس کو|یہ)\s*(?:کر دو|کرو)")
+
+
 def unclear_time(text):
     """Return two choices like ["6:00 AM", "6:00 PM"] when the user must choose."""
     found = re.search(BARE_HOUR, text, re.IGNORECASE)
@@ -162,10 +167,41 @@ class Api:
             return {"message": f"Updated: {edits[0][1]}"}
         return {"message": f"Updated {len(edits)} tasks."}
 
+    def ask_which_task(self):
+        titles = [t[1] for t in database.get_tasks() if not t[2]]
+        if not titles:
+            return {"message": "There are no open tasks."}
+        return {"message": "", "keep": True, "question": "Which task?",
+                "options": titles[:6], "original": "vague"}
+
+    def vague_answer(self, original, answer):
+        tasks = database.get_tasks()
+
+        if original == "vague":  # the answer names a task
+            found = [t for t in tasks if t[1].lower() == answer.lower()]
+            found = found or [t for t in tasks if answer.lower() in t[1].lower()]
+            if len(found) != 1:
+                return {"message": "Please name one task exactly.", "keep": True}
+            return {"message": "", "keep": True, "question": f"What should I do with “{found[0][1]}”?",
+                    "options": ["Complete", "Delete"], "original": f"vague:{found[0][0]}"}
+
+        task_id = int(original.split(":")[1])
+        title = next((t[1] for t in tasks if t[0] == task_id), None)
+        choice = answer.lower()
+        if title and choice == "complete":
+            database.set_done(task_id, True)
+            return {"message": f"Completed: {title}"}
+        if title and choice == "delete":
+            return {"message": "", "confirm_id": task_id, "title": title}
+        return {"message": "Choose Complete or Delete.", "keep": True}
+
     def command(self, text):
         text = text.strip()
         if re.fullmatch(DELETE_ALL, text.rstrip(".!"), re.IGNORECASE):
             return self.ask_delete_all()
+
+        if re.fullmatch(VAGUE, text.rstrip(".!?۔ "), re.IGNORECASE):
+            return self.ask_which_task()
 
         choices = unclear_time(text)
         if choices:
@@ -205,6 +241,9 @@ class Api:
         answer = answer.strip()[:80]
         if not answer:
             return {"message": "No answer given.", "keep": True}
+
+        if original.startswith("vague"):
+            return self.vague_answer(original, answer)
 
         if question == "Morning or evening?":
             # Put the chosen time into the sentence, so it also works offline
